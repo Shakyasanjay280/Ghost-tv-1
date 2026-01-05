@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ghost Box Pro - God Mode v10.0</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --accent: #e50914; --bg: #050505; --card: #121212; --text: #fff; --glass: rgba(255, 255, 255, 0.05); }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; transition: 0.3s; }
+        body { background: var(--bg); color: var(--text); padding-bottom: 80px; overflow-x: hidden; }
+
+        /* Splash Screen */
+        #splash { position: fixed; inset: 0; background: #000; z-index: 5000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .splash-logo { font-size: 3.5rem; font-weight: 900; color: var(--accent); letter-spacing: -2px; }
+
+        header { position: sticky; top: 0; z-index: 1000; padding: 15px 20px; background: rgba(5,5,5,0.95); backdrop-filter: blur(20px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--glass); }
+        .logo { font-size: 1.5rem; font-weight: 900; color: var(--accent); cursor: pointer; }
+
+        /* Sidebar Menu (3 Lines) */
+        .sidebar { position: fixed; top: 0; right: -280px; width: 280px; height: 100%; background: #111; z-index: 3000; padding: 25px; box-shadow: -5px 0 20px rgba(0,0,0,0.8); transition: 0.4s; }
+        .sidebar.active { right: 0; }
+        .side-item { padding: 15px 0; border-bottom: 1px solid #222; display: flex; align-items: center; gap: 15px; cursor: pointer; color: #ccc; }
+        .side-item:hover { color: var(--accent); }
+
+        /* Search Section */
+        #searchContainer { display: none; padding: 10px 15px; background: var(--bg); }
+        #searchBox { width: 100%; padding: 12px; background: var(--card); border: 1px solid #333; color: #fff; border-radius: 8px; outline: none; }
+
+        /* Category Bar */
+        .cat-bar { display: flex; overflow-x: auto; gap: 10px; padding: 12px; scrollbar-width: none; background: var(--bg); }
+        .cat-btn { padding: 8px 18px; background: var(--card); border: 1px solid var(--glass); border-radius: 20px; color: var(--text); font-size: 0.8rem; white-space: nowrap; cursor: pointer; }
+        .cat-btn.active { background: var(--accent); color: #fff; }
+
+        /* Grid */
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; padding: 12px; }
+        .m-card { background: var(--card); border-radius: 12px; overflow: hidden; cursor: pointer; transform: scale(1); }
+        .m-card:active { transform: scale(0.95); }
+        .m-card img { width: 100%; aspect-ratio: 2/3; object-fit: cover; }
+
+        /* Modal Player */
+        .modal { position: fixed; inset: 0; background: var(--bg); z-index: 2000; display: none; flex-direction: column; overflow-y: auto; }
+        .v-box { width: 100%; aspect-ratio: 16/9; background: #000; position: sticky; top: 0; z-index: 10; }
+        iframe { width: 100%; height: 100%; border: none; }
+
+        .details { padding: 20px; }
+        .q-row { display: flex; gap: 10px; margin-bottom: 15px; overflow-x: auto; padding-bottom: 5px; scrollbar-width: none; }
+        .btn-q { padding: 10px 20px; background: var(--card); border: 1px solid var(--glass); color: var(--text); border-radius: 8px; font-size: 0.9rem; }
+        .btn-q.active { background: var(--accent); color: #fff; }
+
+        /* Rating & Request */
+        .req-section { margin: 15px; padding: 20px; background: var(--card); border-radius: 12px; border: 1px dashed #444; }
+        .star-rating { color: #f1c40f; margin: 15px 0; font-size: 1.2rem; }
+
+        /* Bottom Navbar */
+        .nav { position: fixed; bottom: 0; width: 100%; height: 70px; background: rgba(10,10,10,0.98); display: flex; justify-content: space-around; align-items: center; border-top: 1px solid var(--glass); z-index: 1500; }
+        .nav-link { color: #888; text-align: center; font-size: 0.75rem; cursor: pointer; flex: 1; }
+        .nav-link.active { color: var(--accent); }
+        .nav-link i { font-size: 1.4rem; margin-bottom: 4px; display: block; }
+    </style>
+</head>
+<body onload="initApp()">
+
+<div id="splash">
+    <div class="splash-logo">GHOSTBOX</div>
+    <div style="color:#666; margin-top:10px;">PRO VERSION 2026</div>
+</div>
+
+<div class="sidebar" id="sidebar">
+    <h2 style="color:var(--accent); margin-bottom:20px;">Menu</h2>
+    <div class="side-item" onclick="location.reload()"><i class="fas fa-sync"></i> Refresh App</div>
+    <div class="side-item" onclick="toggleSection('req')"><i class="fas fa-bullhorn"></i> Request Movie</div>
+    <div class="side-item" onclick="alert('Join Telegram for Updates!')"><i class="fab fa-telegram"></i> Telegram</div>
+    <div class="side-item" onclick="toggleSidebar()"><i class="fas fa-times"></i> Close Menu</div>
+</div>
+
+<header>
+    <div class="logo" onclick="location.reload()">GHOSTBOX</div>
+    <div style="display:flex; gap:20px;">
+        <i class="fas fa-search" onclick="toggleSearch()"></i>
+        <i class="fas fa-bars" onclick="toggleSidebar()"></i>
+    </div>
+</header>
+
+<div id="searchContainer">
+    <input type="text" id="searchBox" placeholder="मूवी का नाम यहाँ लिखें..." oninput="searchFunc()">
+</div>
+
+<div class="cat-bar" id="catBar">
+    <button class="cat-btn active" onclick="filterCat('All', this)">All</button>
+    <button class="cat-btn" onclick="filterCat('Web Series', this)">Web Series</button>
+    <button class="cat-btn" onclick="filterCat('Bollywood', this)">Bollywood</button>
+    <button class="cat-btn" onclick="filterCat('Hollywood', this)">Hollywood</button>
+    <button class="cat-btn" onclick="filterCat('South Indian', this)">South Indian</button>
+    <button class="cat-btn" onclick="filterCat('Horror', this)">Horror</button>
+    <button class="cat-btn" onclick="filterCat('Comedy', this)">Comedy</button>
+</div>
+
+<div id="histSec" style="display: none; padding: 10px 15px;">
+    <p style="font-size:0.9rem; color:var(--accent); margin-bottom:10px;">Continue Watching</p>
+    <div class="q-row" id="histList"></div>
+</div>
+
+<div class="grid" id="movieGrid"></div>
+
+<div class="req-section" id="reqBox" style="display:none;">
+    <h4>Movie Request</h4>
+    <input type="text" id="reqInp" placeholder="Enter movie/series name..." style="width:100%; padding:10px; margin:10px 0; background:#000; border:1px solid #333; color:#fff; border-radius:8px;">
+    <button onclick="sendReq()" style="width:100%; padding:10px; background:var(--accent); color:white; border:none; border-radius:8px; font-weight:bold;">Submit Request</button>
+</div>
+
+<div class="modal" id="pModal">
+    <div class="v-box" id="vBox"></div>
+    <div class="details">
+        <h2 id="pTitle"></h2>
+        
+        <div id="seriesUI" style="display: none; margin-top: 15px;">
+            <p style="font-size: 0.75rem; color: var(--accent); margin-bottom: 10px;">EPISODES</p>
+            <div class="q-row" id="epList"></div>
+        </div>
+
+        <p style="font-size: 0.75rem; color: #888; margin: 15px 0 10px;">SELECT QUALITY</p>
+        <div class="q-row" id="qLinks"></div>
+
+        <div class="star-rating" id="starRating">
+            <i class="far fa-star" onclick="rate(1)"></i><i class="far fa-star" onclick="rate(2)"></i><i class="far fa-star" onclick="rate(3)"></i><i class="far fa-star" onclick="rate(4)"></i><i class="far fa-star" onclick="rate(5)"></i>
+            <span style="font-size:0.8rem; color:#888; margin-left:10px;">Leave a Rating</span>
+        </div>
+
+        <p id="pDesc" style="margin-top:20px; color:#aaa; font-size:0.9rem; line-height:1.6;"></p>
+    </div>
+    <i class="fas fa-times" onclick="closeModal()" style="position:fixed; top:15px; right:15px; z-index:2100; font-size:1.5rem; background:rgba(0,0,0,0.5); padding:8px; border-radius:50%; color:white;"></i>
+</div>
+
+<nav class="nav">
+    <div class="nav-link active" onclick="navTo('home')"><i class="fas fa-home"></i><span>Home</span></div>
+    <div class="nav-link" onclick="navTo('mylist')"><i class="fas fa-heart"></i><span>My List</span></div>
+    <div class="nav-link" onclick="toggleSidebar()"><i class="fas fa-user-circle"></i><span>Profile</span></div>
+</nav>
+
+<script>
+    const firebaseConfig = { 
+        apiKey: "AIzaSyBuGLoqwXmWUKm0Y9U-yf0QemJx3-K-5ZA",
+        authDomain: "ghostwala-16f3d.firebaseapp.com",
+        databaseURL: "https://ghostwala-16f3d-default-rtdb.firebaseio.com",
+        projectId: "ghostwala-16f3d",
+        storageBucket: "ghostwala-16f3d.firebasestorage.app",
+        messagingSenderId: "8329594962",
+        appId: "1:8329594962:web:c0dfb8e757efe3ac10378b"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    let movies = [], curM = null;
+
+    function initApp() {
+        setTimeout(() => { document.getElementById('splash').style.display = 'none'; }, 2000);
+        loadHistory();
+        db.ref('movies').on('value', snap => {
+            movies = []; const grid = document.getElementById('movieGrid'); grid.innerHTML = '';
+            snap.forEach(c => {
+                const m = {id: c.key, ...c.val()}; movies.push(m);
+                grid.innerHTML += `<div class="m-card" onclick="openPlayer('${m.id}')"><img src="${m.poster}" loading="lazy"><p style="padding:10px; font-weight:bold; font-size:0.85rem;">${m.title}</p></div>`;
+            });
+        });
+    }
+
+    // --- All Working Functions ---
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
+    function toggleSearch() { 
+        const s = document.getElementById('searchContainer'); 
+        s.style.display = (s.style.display==='block') ? 'none':'block'; 
+        if(s.style.display==='block') document.getElementById('searchBox').focus();
+    }
+    function searchFunc() {
+        const val = document.getElementById('searchBox').value.toLowerCase();
+        const grid = document.getElementById('movieGrid'); grid.innerHTML = '';
+        movies.filter(m => m.title.toLowerCase().includes(val)).forEach(m => {
+            grid.innerHTML += `<div class="m-card" onclick="openPlayer('${m.id}')"><img src="${m.poster}"><p style="padding:10px; font-weight:bold; font-size:0.85rem;">${m.title}</p></div>`;
+        });
+    }
+
+    function openPlayer(id) {
+        curM = movies.find(m => m.id === id);
+        document.getElementById('pTitle').innerText = curM.title;
+        document.getElementById('pDesc').innerText = curM.description;
+        saveHistory(curM);
+        const sUI = document.getElementById('seriesUI');
+        if(curM.genre === "Web Series" && curM.episodes) {
+            sUI.style.display = 'block';
+            document.getElementById('epList').innerHTML = curM.episodes.map((ep, i) => `<button class="btn-q ep-btn" onclick="playEp(${i}, this)">${ep.title || 'EP '+(i+1)}</button>`).join('');
+            playEp(0, document.querySelector('.ep-btn'));
+        } else {
+            sUI.style.display = 'none';
+            renderQs(curM.links);
+        }
+        document.getElementById('pModal').style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+    }
+
+    function playEp(idx, btn) {
+        document.querySelectorAll('.ep-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderQs(curM.episodes[idx]);
+    }
+
+    function renderQs(links) {
+        const row = document.getElementById('qLinks'); row.innerHTML = '';
+        ['q480','q720','q1080','q4k'].forEach(q => {
+            let url = links[q] ? (links[q].play || links[q]) : null;
+            if(url) row.innerHTML += `<button class="btn-q q-btn" onclick="playVideo('${url}', this)">${q.replace('q','')}</button>`;
+        });
+        if(row.firstChild) row.firstChild.click();
+    }
+
+    function playVideo(url, btn) {
+        document.querySelectorAll('.q-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if(url.includes('drive.google.com')) url = url.replace('/view', '/preview');
+        document.getElementById('vBox').innerHTML = `<iframe src="${url}" allowfullscreen allow="autoplay"></iframe>`;
+    }
+
+    function filterCat(cat, btn) {
+        document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const grid = document.getElementById('movieGrid'); grid.innerHTML = '';
+        (cat==='All'?movies:movies.filter(m=>m.genre===cat)).forEach(m => {
+            grid.innerHTML += `<div class="m-card" onclick="openPlayer('${m.id}')"><img src="${m.poster}"><p style="padding:10px; font-weight:bold; font-size:0.85rem;">${m.title}</p></div>`;
+        });
+    }
+
+    function sendReq() {
+        const val = document.getElementById('reqInp').value;
+        if(val) { db.ref('requests').push({name: val, time: Date.now()}); alert("Request Sent!"); document.getElementById('reqInp').value=''; }
+    }
+
+    function saveHistory(m) {
+        let h = JSON.parse(localStorage.getItem('g_hist')) || [];
+        h = h.filter(x => x.id !== m.id); h.unshift(m);
+        localStorage.setItem('g_hist', JSON.stringify(h.slice(0,10)));
+        loadHistory();
+    }
+
+    function loadHistory() {
+        const h = JSON.parse(localStorage.getItem('g_hist')) || [];
+        if(h.length > 0) {
+            document.getElementById('histSec').style.display = 'block';
+            document.getElementById('histList').innerHTML = h.map(m => `<img src="${m.poster}" onclick="openPlayer('${m.id}')" style="width:130px; height:80px; object-fit:cover; border-radius:8px; cursor:pointer;">`).join('');
+        }
+    }
+
+    function rate(v) {
+        const stars = document.querySelectorAll('#starRating i');
+        stars.forEach((s, i) => s.className = (i < v) ? 'fas fa-star' : 'far fa-star');
+        db.ref('ratings/'+curM.id).push(v);
+    }
+
+    function toggleSection(type) { if(type==='req') { document.getElementById('reqBox').style.display='block'; window.scrollTo(0, document.body.scrollHeight); toggleSidebar(); } }
+    
+    function closeModal() { document.getElementById('pModal').style.display = 'none'; document.getElementById('vBox').innerHTML = ''; document.body.style.overflow = 'auto'; }
+</script>
+</body>
+</html>
